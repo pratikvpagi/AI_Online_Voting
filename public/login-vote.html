@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Voter Authentication</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- face-api.js from CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    <style>
+        body {
+            background-color: #f5f5f5;
+            padding-top: 2rem;
+        }
+        .voter-auth-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: #fff;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        #video-container {
+            position: relative;
+            width: 100%;
+            margin-bottom: 1rem;
+        }
+        #video {
+            width: 100%;
+            border-radius: 8px;
+            border: 2px solid #ddd;
+        }
+        #canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        .status-alert {
+            margin-top: 1rem;
+        }
+        .steps-container {
+            margin-bottom: 2rem;
+        }
+        .step {
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+            border-radius: 5px;
+            background-color: #f8f9fa;
+            border-left: 4px solid #6c757d;
+        }
+        .step.active {
+            background-color: #e8f4fd;
+            border-left: 4px solid #0d6efd;
+        }
+        .step.completed {
+            background-color: #e8f8f5;
+            border-left: 4px solid #198754;
+        }
+        .hidden {
+            display: none;
+        }
+        .loader {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #3498db;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 2s linear infinite;
+            margin: 1rem auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .detection-box {
+            position: absolute;
+            border: 2px solid #00ff00;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container voter-auth-container">
+        <h1 class="text-center mb-4">Secure Voter Authentication</h1>
+        
+        <div class="steps-container">
+            <div class="step active" id="step-1">
+                <h3><span class="badge bg-primary">1</span> Face Recognition Setup</h3>
+                <p>Please allow camera access to verify your identity.</p>
+            </div>
+            <div class="step" id="step-2">
+                <h3><span class="badge bg-secondary">2</span> Face Authentication</h3>
+                <p>Look at the camera for facial recognition.</p>
+            </div>
+        </div>
+
+        <!-- Camera and Face Detection -->
+        <div id="video-container">
+            <video id="video" autoplay muted></video>
+            <canvas id="canvas"></canvas>
+        </div>
+
+        <!-- Status Display -->
+        <div id="status-container">
+            <div class="alert alert-info text-center" id="status-message">
+                Please allow camera access to begin the verification process.
+            </div>
+            <div class="loader hidden" id="loader"></div>
+        </div>
+
+        <!-- Face Recognition Confidence Display -->
+        <div id="confidence-container" class="hidden">
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h4 class="card-title">Face Recognition Results</h4>
+                    <div class="progress mb-3">
+                        <div class="progress-bar" id="confidence-bar" role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">0%</div>
+                    </div>
+                    <p id="confidence-text">Confidence level: <span id="confidence-value">0%</span></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Button group -->
+        <div class="d-grid gap-2">
+            <button class="btn btn-lg btn-success hidden" id="continue-button">Continue to Voting Screen</button>
+            <button class="btn btn-lg btn-secondary" id="retry-button">Retry Authentication</button>
+        </div>
+        
+        <!-- Security Warning -->
+        <div class="alert alert-warning mt-4">
+            <h4 class="alert-heading">Security Notice</h4>
+            <p>This system uses secure facial recognition and blockchain technology to ensure your vote remains confidential and tamper-proof.</p>
+            <p class="mb-0">Any suspicious activity will be logged and reported to election officials.</p>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let video;
+        let canvas;
+        let detections = [];
+        let faceMatcher;
+        let recognizedUser = null;
+        let isModelLoaded = false;
+        let isAuthenticating = false;
+
+        // Initialize face-api.js when DOM is loaded
+        $(document).ready(function() {
+            // Initialize variables
+            video = document.getElementById('video');
+            canvas = document.getElementById('canvas');
+            
+            // Start camera and load models
+            initializeAuthentication();
+
+            // Event listeners
+            $('#retry-button').click(function() {
+                location.reload(); // Simple reload to restart the process
+            });
+
+            $('#continue-button').click(function() {
+                proceedToVoting();
+            });
+        });
+
+        async function initializeAuthentication() {
+            try {
+                updateStatus("Loading facial recognition models...", "info");
+                document.getElementById('loader').classList.remove('hidden');
+                
+                // Load face-api.js models
+                await loadFaceApiModels();
+                isModelLoaded = true;
+                
+                updateStatus("Models loaded. Starting camera...", "info");
+                
+                // Start video stream
+                await startVideo();
+                
+                // Load user data for face matching
+                await loadUserData();
+                
+                // Mark step 1 as completed
+                document.getElementById('step-1').classList.remove('active');
+                document.getElementById('step-1').classList.add('completed');
+                document.getElementById('step-2').classList.add('active');
+                
+                updateStatus("Camera ready. Looking for your face...", "info");
+                document.getElementById('loader').classList.add('hidden');
+                
+                // Start face detection
+                detectFaces();
+            } catch (error) {
+                console.error("Initialization error:", error);
+                updateStatus("Error initializing authentication: " + error.message, "danger");
+                document.getElementById('loader').classList.add('hidden');
+            }
+        }
+
+        async function loadFaceApiModels() {
+            // Load models from the models directory
+            await faceapi.nets.tinyFaceDetector.loadFromUri('/models');
+            await faceapi.nets.faceLandmark68Net.loadFromUri('/models');
+            await faceapi.nets.faceRecognitionNet.loadFromUri('/models');
+            console.log("Face API models loaded");
+        }
+
+        async function startVideo() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: {} });
+                video.srcObject = stream;
+                
+                return new Promise((resolve) => {
+                    video.onloadedmetadata = () => {
+                        // Set canvas dimensions
+                        canvas.width = video.clientWidth;
+                        canvas.height = video.clientHeight;
+                        resolve();
+                    };
+                });
+            } catch (error) {
+                throw new Error("Camera access denied or not available: " + error.message);
+            }
+        }
+
+        async function loadUserData() {
+            try {
+                // Fetch registered users from the server
+                const response = await fetch('/users');
+                const users = await response.json();
+                
+                if (users.length === 0) {
+                    throw new Error("No registered users found");
+                }
+                
+                // Create labeled face descriptors for face matching
+                const labeledDescriptors = users.map(user => {
+                    return new faceapi.LabeledFaceDescriptors(
+                        user.username,
+                        [new Float32Array(user.faceDescriptor)]
+                    );
+                });
+                
+                // Create face matcher with labeled descriptors
+                faceMatcher = new faceapi.FaceMatcher(labeledDescriptors, 0.6);
+                console.log("Face matcher created with", labeledDescriptors.length, "users");
+                
+            } catch (error) {
+                throw new Error("Error loading user data: " + error.message);
+            }
+        }
+
+        async function detectFaces() {
+            if (!isModelLoaded || isAuthenticating) return;
+            
+            isAuthenticating = true;
+            
+            try {
+                // Detect face with landmarks and descriptors
+                const displaySize = { width: video.clientWidth, height: video.clientHeight };
+                const detections = await faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions())
+                    .withFaceLandmarks()
+                    .withFaceDescriptors();
+                
+                // Clear canvas and resize detections
+                const ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                // Resize detections to match display size
+                const resizedDetections = faceapi.resizeResults(detections, displaySize);
+                
+                if (resizedDetections.length > 0) {
+                    // Match detected face with registered users
+                    const detection = resizedDetections[0]; // Use the first detected face
+                    const result = faceMatcher.findBestMatch(detection.descriptor);
+                    
+                    // Draw detection box
+                    const box = detection.detection.box;
+                    ctx.strokeStyle = result.distance < 0.6 ? '#00ff00' : '#ff0000';
+                    ctx.lineWidth = 3;
+                    ctx.strokeRect(box.x, box.y, box.width, box.height);
+                    
+                    // Draw label
+                    ctx.fillStyle = result.distance < 0.6 ? '#00ff00' : '#ff0000';
+                    const text = `${result.label} (${Math.round((1 - result.distance) * 100)}%)`;
+                    const textWidth = ctx.measureText(text).width;
+                    ctx.fillRect(box.x, box.y - 30, textWidth + 10, 30);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillText(text, box.x + 5, box.y - 10);
+                    
+                    // Update confidence display
+                    const confidencePercent = Math.round((1 - result.distance) * 100);
+                    document.getElementById('confidence-container').classList.remove('hidden');
+                    document.getElementById('confidence-bar').style.width = confidencePercent + '%';
+                    document.getElementById('confidence-bar').setAttribute('aria-valuenow', confidencePercent);
+                    document.getElementById('confidence-value').textContent = confidencePercent + '%';
+                    
+                    // Handle successful face recognition
+                    if (result.distance < 0.6) {
+                        recognizedUser = result.label;
+                        handleSuccessfulFaceAuth(recognizedUser, result.distance);
+                        return; // Stop detection loop after successful authentication
+                    } else {
+                        updateStatus("Face not recognized. Please adjust lighting or position.", "warning");
+                    }
+                } else {
+                    updateStatus("No face detected. Please look directly at the camera.", "warning");
+                }
+                
+                // Continue detection loop
+                isAuthenticating = false;
+                setTimeout(detectFaces, 100);
+                
+            } catch (error) {
+                console.error("Face detection error:", error);
+                updateStatus("Error during face detection: " + error.message, "danger");
+                isAuthenticating = false;
+                setTimeout(detectFaces, 1000);
+            }
+        }
+
+// Update the handleSuccessfulFaceAuth function to ensure deleteUser is called with proper handling
+function handleSuccessfulFaceAuth(username, distance) {
+    // Mark step 2 as completed
+    document.getElementById('step-2').classList.remove('active');
+    document.getElementById('step-2').classList.add('completed');
+    
+    updateStatus(`Face recognized as ${username}! Authentication successful.`, "success");
+    
+    // Show continue button
+    document.getElementById('continue-button').classList.remove('hidden');
+    
+    // Delete the user from users.json after successful authentication
+    deleteUser(username)
+        .then(result => {
+            console.log(`User deletion status: ${result ? 'Success' : 'Failed'}`);
+        })
+        .catch(error => {
+            console.error('Error during user deletion:', error);
+        });
+    
+    // Automatically proceed to voting after 3 seconds
+    setTimeout(() => {
+        proceedToVoting();
+    }, 3000);
+}
+
+// Improved deleteUser function with better error handling and return value
+async function deleteUser(username) {
+    try {
+        console.log(`Attempting to delete user: ${username}`);
+        const response = await fetch('/delete-user', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ username: username })
+        });
+        
+        if (!response.ok) {
+            throw new Error(`Server responded with status: ${response.status}`);
+        }
+        
+        const result = await response.json();
+        if (result.success) {
+            console.log(`User ${username} deleted successfully after authentication`);
+            return true;
+        } else {
+            console.error(`Failed to delete user ${username}:`, result.message);
+            return false;
+        }
+    } catch (error) {
+        console.error("Error deleting user:", error);
+        return false;
+    }
+}
+
+        function proceedToVoting() {
+            // Redirect to voting screen
+            window.location.href = "http://127.0.0.1:5000/login-vote";
+        }
+
+        function updateStatus(message, type) {
+            const statusContainer = document.getElementById('status-message');
+            statusContainer.className = `alert alert-${type} text-center`;
+            statusContainer.textContent = message;
+        }
+    </script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

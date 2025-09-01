@@ -1,0 +1,111 @@
+<!-- templates/admin_statistics.html -->
+{% extends 'base.html' %}
+
+{% block title %}Election Statistics{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-5 pt-4">
+    <div class="col-md-12">
+        <div class="card admin-screen">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h2>Election Statistics</h2>
+                <div>
+                    <a href="{{ url_for('blockchain_status') }}" class="btn btn-info me-2">Blockchain Status</a>
+                    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-primary">Back to Dashboard</a>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row mb-4">
+                    <div class="col-md-3">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">Total Voters</h5>
+                                <h1 class="display-4">{{ total_voters }}</h1>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">Votes Cast</h5>
+                                <h1 class="display-4">{{ total_votes_cast }} ({{ (total_votes_cast / total_voters * 100)|round(2) if total_voters > 0 else 0 }}%)</h1>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">Blockchain Blocks</h5>
+                                <h1 class="display-4">{{ blockchain_blocks }}</h1>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">Blockchain Status</h5>
+                                <h1 class="display-4">
+                                    {% if blockchain_valid %}
+                                    <span class="text-success">✓</span>
+                                    {% else %}
+                                    <span class="text-danger">✗</span>
+                                    {% endif %}
+                                </h1>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <h4>Results by Constituency</h4>
+                {% for constituency in constituencies %}
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h5>{{ constituency.name }}</h5>
+                    </div>
+                    <div class="card-body">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Candidate</th>
+                                    <th>Party</th>
+                                    <th>Votes</th>
+                                    <th>Percentage</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% set constituency_votes = namespace(total=0) %}
+                                {% for candidate in constituency.candidates %}
+                                    {% set constituency_votes.total = constituency_votes.total + candidate.votes %}
+                                {% endfor %}
+                                
+                                {% for candidate in constituency.candidates %}
+                                <tr>
+                                    <td>{{ candidate.name }}</td>
+                                    <td>{{ candidate.party }}</td>
+                                    <td>{{ candidate.votes }}</td>
+                                    <td>
+                                        {% if constituency_votes.total > 0 %}
+                                            {{ (candidate.votes / constituency_votes.total * 100)|round(2) }}%
+                                        {% else %}
+                                            0%
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <th colspan="2">Total</th>
+                                    <th>{{ constituency_votes.total }}</th>
+                                    <th>100%</th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

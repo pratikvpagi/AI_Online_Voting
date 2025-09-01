@@ -1,0 +1,137 @@
+<!-- templates/voting_screen.html -->
+{% extends 'base.html' %}
+
+{% block title %}Cast Your Vote{% endblock %}
+
+{% block content %}
+<div class="voting-container py-5">
+    <div class="container">
+        <!-- Header Section -->
+        <div class="text-center mb-5">
+            <h1 class="display-4 fw-bold text-primary">Your Vote Matters</h1>
+            <p class="lead text-primary">Welcome, Voter #{{ voter.name }}</p>
+            <div class="row justify-content-center">
+                <div class="col-md-8">
+                    <div class="alert alert-primary shadow-sm">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Please review the candidates below and select one to cast your vote
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Candidate Cards -->
+        <div class="row justify-content-center g-4">
+            {% for candidate in candidates %}
+            <div class="col-lg-4 col-md-6">
+                <div class="card candidate-card h-100 border-0 shadow-sm hover-scale">
+                    <div class="card-header bg-gradient text-white p-3" 
+                         style="background-color: {% if candidate.party == 'Republican' %}#ff6b6b{% elif candidate.party == 'Democrat' %}#4e73df{% else %}#36b9cc{% endif %};">
+                         <h5 class="card-title mb-0 text-primary">{{ candidate.name }}</h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="candidate-info mb-4">
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="party-icon me-2">
+                                    <i class="fas {% if candidate.party == 'Republican' %}fa-elephant{% elif candidate.party == 'Democrat' %}fa-donkey{% else %}fa-balance-scale{% endif %} fa-2x"></i>
+                                </div>
+                                <div>
+                                    <span class="badge {% if candidate.party == 'Republican' %}bg-danger{% elif candidate.party == 'Democrat' %}bg-primary{% else %}bg-info{% endif %} p-2">{{ candidate.party }}</span>
+                                </div>
+                            </div>
+                            
+                            <p class="card-text text-muted">{{ candidate.description|default('Candidate for election') }}</p>
+                        </div>
+                        
+                        <form method="post" action="{{ url_for('cast_vote') }}" class="mt-auto">
+                            <input type="hidden" name="candidate_id" value="{{ candidate.id }}">
+                            <button type="submit" class="btn btn-lg btn-primary w-100 vote-btn">
+                                <i class="fas fa-check-circle me-2"></i>Vote for {{ candidate.name }}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <!-- Footer section -->
+        <div class="text-center mt-5 pt-3">
+            <p class="text-primary fw-bold small">
+                <i class="fas fa-shield-alt me-1"></i>
+                Your vote is secure and confidential
+            </p>
+        </div>
+    </div>
+</div>
+
+<style>
+    .voting-container {
+        background: linear-gradient(135deg, #0047ab, #00bfff);
+        min-height: 100vh;
+    }
+    
+    .candidate-card {
+        transition: transform 0.3s ease;
+        border-radius: 0.5rem;
+        overflow: hidden;
+        box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+    }
+    
+    .hover-scale:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 30px rgba(0,0,0,0.25);
+    }
+    .card-title {
+    color: #0077ff !important;
+}
+    .vote-btn {
+        border-radius: 50px;
+        padding: 12px 20px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        background-color: #0077ff;
+        border-color: #0077ff;
+    }
+    
+    .vote-btn:hover {
+        color: white;
+        background-color: #0055cc;
+        border-color: #0055cc;
+        transform: scale(1.05);
+    }
+    
+    .party-icon {
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #555;
+    }
+    
+    .card-header {
+        border-bottom: 4px solid rgb(34, 7, 244);
+    }
+    
+    .card {
+        backdrop-filter: blur(10px);
+        background-color: rgba(255, 255, 255, 0.95);
+    }
+    
+    .text-primary {
+        color: #0077ff !important;
+    }
+    
+    .bg-primary, .btn-primary {
+        background-color: #0077ff !important;
+        border-color: #0077ff !important;
+    }
+    
+    .alert-primary {
+        background-color: rgba(0, 119, 255, 0.15);
+        border-color: rgba(0, 119, 255, 0.3);
+        color: #0066dd;
+    }
+</style>
+{% endblock %}

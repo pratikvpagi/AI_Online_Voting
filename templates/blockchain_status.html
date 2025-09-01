@@ -1,0 +1,109 @@
+<!-- templates/blockchain_status.html -->
+{% extends 'base.html' %}
+
+{% block title %}Blockchain Status{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-5 pt-4">
+    <div class="col-md-12">
+        <div class="card admin-screen">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h2>Blockchain Status</h2>
+                <div>
+                    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-primary">Dashboard</a>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-{{ 'success' if is_valid else 'danger' }}" role="alert">
+                    Blockchain integrity: {% if is_valid %}Valid✓{% else %}Invalid!{% endif %}
+                </div>
+                
+                <div class="row my-3">
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">Total Blocks</h5>
+                                <h1 class="display-4">{{ blockchain|length }}</h1>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">Pending Votes</h5>
+                                <h1 class="display-4">{{ pending_votes }}</h1>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <h4>Blockchain Explorer</h4>
+                <div class="accordion" id="blockchainAccordion">
+                    {% for block in blockchain %}
+                    <div class="accordion-item">
+                        <h2 class="accordion-header" id="heading{{ block.index }}">
+                            <button class="accordion-button {{ 'collapsed' if block.index != 0 }}" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ block.index }}" aria-expanded="{{ 'true' if block.index == 0 else 'false' }}" aria-controls="collapse{{ block.index }}">
+                                Block #{{ block.index }} - {{ block.timestamp }} - {{ block.votes_count }} votes
+                            </button>
+                        </h2>
+                        <div id="collapse{{ block.index }}" class="accordion-collapse collapse {{ 'show' if block.index == 0 }}" aria-labelledby="heading{{ block.index }}" data-bs-parent="#blockchainAccordion">
+                            <div class="accordion-body">
+                                <div class="row">
+                                    <div class="col-md-3">
+                                        <strong>Index:</strong>
+                                    </div>
+                                    <div class="col-md-9">
+                                        {{ block.index }}
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-3">
+                                        <strong>Timestamp:</strong>
+                                    </div>
+                                    <div class="col-md-9">
+                                        {{ block.timestamp }}
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-3">
+                                        <strong>Hash:</strong>
+                                    </div>
+                                    <div class="col-md-9">
+                                        <code>{{ block.hash }}</code>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-3">
+                                        <strong>Previous Hash:</strong>
+                                    </div>
+                                    <div class="col-md-9">
+                                        <code>{{ block.previous_hash }}</code>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-3">
+                                        <strong>Votes:</strong>
+                                    </div>
+                                    <div class="col-md-9">
+                                        {{ block.votes_count }} votes
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Auto-refresh the page every 30 seconds to update blockchain status
+    setTimeout(function() {
+        location.reload();
+    }, 30000);
+</script>
+{% endblock %}

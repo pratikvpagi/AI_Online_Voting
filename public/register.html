@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Face Authentication System - Register</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    
+    h1, h2 {
+      text-align: center;
+      color: #333;
+    }
+    
+    .container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    
+    .video-container {
+      position: relative;
+      margin: 20px 0;
+    }
+    
+    #video {
+      border: 2px solid #ccc;
+      border-radius: 5px;
+    }
+    
+    #canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+    
+    .controls {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      max-width: 400px;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    
+    .nav-links {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+    
+    .nav-link {
+      background-color: #f0f0f0;
+      border: none;
+      padding: 10px 20px;
+      cursor: pointer;
+      font-size: 16px;
+      border-radius: 5px;
+      margin: 0 5px;
+      text-decoration: none;
+      color: #333;
+      text-align: center;
+    }
+    
+    .nav-link.active {
+      background-color: #007bff;
+      color: white;
+    }
+    
+    button {
+      background-color: #007bff;
+      color: white;
+      border: none;
+      padding: 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 16px;
+      width: 100%;
+    }
+    
+    button:disabled {
+      background-color: #cccccc;
+      cursor: not-allowed;
+    }
+    
+    input {
+      padding: 10px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    
+    .status {
+      margin-top: 20px;
+      padding: 10px;
+      border-radius: 5px;
+      text-align: center;
+      width: 100%;
+      max-width: 400px;
+    }
+    
+    .success {
+      background-color: #d4edda;
+      color: #155724;
+    }
+    
+    .error {
+      background-color: #f8d7da;
+      color: #721c24;
+    }
+    
+    .loading {
+      background-color: #e2e3e5;
+      color: #383d41;
+    }
+    
+    .user-profile {
+      text-align: center;
+      margin-top: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    
+    .user-profile img {
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      object-fit: cover;
+      margin-bottom: 10px;
+      border: 3px solid #007bff;
+    }
+    
+    .debug-info {
+      margin-top: 20px;
+      font-size: 12px;
+      color: #666;
+      text-align: left;
+      white-space: pre-wrap;
+      word-break: break-all;
+      border: 1px solid #ccc;
+      padding: 10px;
+      border-radius: 5px;
+      max-height: 150px;
+      overflow-y: auto;
+      width: 100%;
+      max-width: 400px;
+    }
+    
+    #loading-indicator {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.8);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      color: white;
+      font-size: 18px;
+    }
+    
+    .spinner {
+      border: 5px solid #f3f3f3;
+      border-top: 5px solid #007bff;
+      border-radius: 50%;
+      width: 50px;
+      height: 50px;
+      animation: spin 1s linear infinite;
+      margin-bottom: 20px;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div id="loading-indicator">
+    <div class="spinner"></div>
+    <p id="loading-text">Loading face recognition models...</p>
+  </div>
+  
+  <div class="container">
+    <h1>Face Authentication System</h1>
+    
+    <div class="nav-links">
+      <a href="register.html" class="nav-link active">Register</a>
+      <a href="login.html" class="nav-link">Login</a>
+    </div>
+    
+    <div class="video-container">
+      <video id="video" width="400" height="300" autoplay muted></video>
+      <canvas id="canvas" width="400" height="300"></canvas>
+    </div>
+    
+    <div class="register-container">
+      <h2>Register Your Face</h2>
+      <div class="controls">
+        <input type="text" id="username" placeholder="Enter your username">
+        <button id="capture-btn" disabled>Capture & Register</button>
+      </div>
+    </div>
+    
+    <div id="status" class="status"></div>
+    
+    <div id="user-profile" class="user-profile" style="display: none">
+      <img id="user-image" src="" alt="User profile">
+      <h3 id="user-name"></h3>
+    </div>
+    
+    <div id="debug-info" class="debug-info" style="display: none"></div>
+  </div>
+  
+  <!-- Load face-api.js -->
+  <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+  
+  <script>
+    // Global variables
+    let currentStream = null;
+    let isModelLoaded = false;
+    let isFaceDetected = false;
+    let capturedImageData = null;
+    let faceDetectionInterval = null;
+    
+    // DOM elements
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const captureBtn = document.getElementById('capture-btn');
+    const usernameInput = document.getElementById('username');
+    const statusDiv = document.getElementById('status');
+    const userProfile = document.getElementById('user-profile');
+    const userImage = document.getElementById('user-image');
+    const userName = document.getElementById('user-name');
+    const debugInfo = document.getElementById('debug-info');
+    const loadingIndicator = document.getElementById('loading-indicator');
+    const loadingText = document.getElementById('loading-text');
+    
+    // Initialize face-api.js
+    async function initFaceAPI() {
+      try {
+        loadingText.textContent = "Loading face recognition models...";
+        
+        // First try to load from relative URL
+        try {
+          await faceapi.nets.tinyFaceDetector.load('./models');
+          await faceapi.nets.faceLandmark68Net.load('./models');
+          await faceapi.nets.faceRecognitionNet.load('./models');
+          console.log("Models loaded from local path './models'");
+        } catch (err) {
+          console.warn("Failed to load models from local path, trying CDN...", err);
+          loadingText.textContent = "Trying to load models from CDN...";
+          
+          // Try loading from CDN as fallback
+          await faceapi.nets.tinyFaceDetector.load('https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights');
+          await faceapi.nets.faceLandmark68Net.load('https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights');
+          await faceapi.nets.faceRecognitionNet.load('https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights');
+          console.log("Models loaded from CDN");
+        }
+        
+        isModelLoaded = true;
+        loadingIndicator.style.display = 'none';
+        startCamera();
+      } catch (error) {
+        console.error('Failed to load face-api models:', error);
+        loadingText.textContent = "Error loading models. Check console for details.";
+        statusDiv.className = 'status error';
+        statusDiv.textContent = 'Failed to load face recognition models. Please check the console for details.';
+      }
+    }
+    
+    // Start the camera
+    async function startCamera() {
+      try {
+        if (currentStream) {
+          stopCamera();
+        }
+        
+        currentStream = await navigator.mediaDevices.getUserMedia({ 
+          video: { 
+            facingMode: 'user',
+            width: { ideal: 640 },
+            height: { ideal: 480 }
+          } 
+        });
+        
+        video.srcObject = currentStream;
+        video.play();
+        
+        // Start face detection
+        startFaceDetection();
+        
+        statusDiv.className = 'status success';
+        statusDiv.textContent = 'Camera started. Position your face in front of the camera.';
+      } catch (error) {
+        console.error('Error starting camera:', error);
+        statusDiv.className = 'status error';
+        statusDiv.textContent = 'Failed to access camera. Please make sure your camera is connected and you have granted permission to use it.';
+      }
+    }
+    
+    // Stop the camera
+    function stopCamera() {
+      if (currentStream) {
+        currentStream.getTracks().forEach(track => track.stop());
+        currentStream = null;
+      }
+      
+      if (faceDetectionInterval) {
+        clearInterval(faceDetectionInterval);
+        faceDetectionInterval = null;
+      }
+    }
+    
+    // Start continuous face detection
+    function startFaceDetection() {
+      if (faceDetectionInterval) {
+        clearInterval(faceDetectionInterval);
+      }
+      
+      faceDetectionInterval = setInterval(async () => {
+        if (!isModelLoaded || !video.readyState === 4) return;
+        
+        try {
+          const options = new faceapi.TinyFaceDetectorOptions();
+          const result = await faceapi.detectSingleFace(video, options);
+          
+          // Clear canvas
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          
+          if (result) {
+            // Draw detection box
+            const displaySize = { width: video.width, height: video.height };
+            const resizedDetection = faceapi.resizeResults(result, displaySize);
+            
+            ctx.strokeStyle = '#00ff00';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(
+              resizedDetection.box.x, 
+              resizedDetection.box.y, 
+              resizedDetection.box.width, 
+              resizedDetection.box.height
+            );
+            
+            isFaceDetected = true;
+            captureBtn.disabled = false;
+          } else {
+            isFaceDetected = false;
+            captureBtn.disabled = true;
+          }
+        } catch (error) {
+          console.error('Face detection error:', error);
+        }
+      }, 100);
+    }
+    
+    // Capture face image
+    async function captureFace() {
+      try {
+        if (!isFaceDetected) {
+          statusDiv.className = 'status error';
+          statusDiv.textContent = 'No face detected. Please position your face in front of the camera.';
+          return null;
+        }
+        
+        // Check username
+        const username = usernameInput.value.trim();
+        if (!username) {
+          statusDiv.className = 'status error';
+          statusDiv.textContent = 'Please enter a username.';
+          return null;
+        }
+        
+        // Draw video frame to canvas
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        
+        // Get face detection with landmarks and descriptor
+        const options = new faceapi.TinyFaceDetectorOptions();
+        const result = await faceapi.detectSingleFace(video, options)
+          .withFaceLandmarks()
+          .withFaceDescriptor();
+        
+        if (!result) {
+          statusDiv.className = 'status error';
+          statusDiv.textContent = 'Failed to process face. Please try again.';
+          return null;
+        }
+        
+        // Get image data
+        const imageDataUrl = canvas.toDataURL('image/jpeg');
+        
+        // Store the captured data
+        capturedImageData = {
+          imageData: imageDataUrl,
+          faceDescriptor: Array.from(result.descriptor),
+          username: username
+        };
+        
+        return capturedImageData;
+      } catch (error) {
+        console.error('Error capturing face:', error);
+        statusDiv.className = 'status error';
+        statusDiv.textContent = 'Error capturing face: ' + error.message;
+        return null;
+      }
+    }
+    
+    // Register face
+    async function registerFace() {
+      try {
+        statusDiv.className = 'status loading';
+        statusDiv.textContent = 'Processing...';
+        
+        const faceData = await captureFace();
+        if (!faceData) return;
+        
+        // Convert image data to blob
+        const response = await fetch(faceData.imageData);
+        const blob = await response.blob();
+        
+        // Create form data
+        const formData = new FormData();
+        formData.append('username', faceData.username);
+        formData.append('descriptor', JSON.stringify(faceData.faceDescriptor));
+        formData.append('image', blob, 'face.jpg');
+        
+        // Send data to server
+        const registerResponse = await fetch('/register', {
+          method: 'POST',
+          body: formData
+        });
+        
+        const result = await registerResponse.json();
+        
+        if (result.success) {
+          statusDiv.className = 'status success';
+          statusDiv.textContent = 'Registration successful!';
+          
+          // Display user profile
+          userImage.src = result.user.imagePath;
+          userName.textContent = result.user.username;
+          userProfile.style.display = 'flex';
+          
+          // Clear username input
+          usernameInput.value = '';
+        } else {
+          statusDiv.className = 'status error';
+          statusDiv.textContent = 'Registration failed: ' + result.message;
+          userProfile.style.display = 'none';
+        }
+      } catch (error) {
+        console.error('Error registering face:', error);
+        statusDiv.className = 'status error';
+        statusDiv.textContent = 'Error registering face: ' + error.message;
+      }
+    }
+    
+    // Debug logger
+    function log(message) {
+      console.log(message);
+      debugInfo.style.display = 'block';
+      debugInfo.textContent += message + '\n';
+      
+      // Limit debug info length
+      if (debugInfo.textContent.length > 5000) {
+        debugInfo.textContent = debugInfo.textContent.substring(debugInfo.textContent.length - 5000);
+      }
+      
+      // Scroll to bottom
+      debugInfo.scrollTop = debugInfo.scrollHeight;
+    }
+    
+    // Event listeners
+    window.addEventListener('load', initFaceAPI);
+    captureBtn.addEventListener('click', registerFace);
+    
+    // Reset when leaving the page
+    window.addEventListener('beforeunload', stopCamera);
+  </script>
+</body>
+</html>

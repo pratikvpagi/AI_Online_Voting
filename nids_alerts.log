@@ -1,0 +1,45 @@
+2025-04-20 20:38:19,497 - WARNING -  * Debugger is active!
+2025-04-20 20:38:19,498 - INFO -  * Debugger PIN: 695-688-610
+2025-04-20 20:38:23,540 - INFO -  * Detected change in 'C:\\Users\\shank\\OneDrive\\Desktop\\FinalYearproject2\\online-voting-system\\app.py', reloading
+2025-04-20 20:38:24,363 - WARNING -  * Debugger is active!
+2025-04-20 20:38:24,365 - INFO -  * Debugger PIN: 695-688-610
+2025-04-20 20:39:28,232 - INFO -  * Detected change in 'C:\\Users\\shank\\OneDrive\\Desktop\\FinalYearproject2\\online-voting-system\\app.py', reloading
+2025-04-20 20:39:29,016 - WARNING -  * Debugger is active!
+2025-04-20 20:39:29,017 - INFO -  * Debugger PIN: 695-688-610
+2025-04-20 20:39:32,047 - INFO -  * Detected change in 'C:\\Users\\shank\\OneDrive\\Desktop\\FinalYearproject2\\online-voting-system\\app.py', reloading
+2025-04-20 20:39:32,799 - WARNING -  * Debugger is active!
+2025-04-20 20:39:32,801 - INFO -  * Debugger PIN: 695-688-610
+2025-04-20 20:39:38,852 - INFO -  * Detected change in 'C:\\Users\\shank\\OneDrive\\Desktop\\FinalYearproject2\\online-voting-system\\app.py', reloading
+2025-04-20 20:39:39,640 - WARNING -  * Debugger is active!
+2025-04-20 20:39:39,641 - INFO -  * Debugger PIN: 695-688-610
+2025-04-20 20:40:28,260 - INFO -  * Detected change in 'C:\\Users\\shank\\OneDrive\\Desktop\\FinalYearproject2\\online-voting-system\\app.py', reloading
+2025-04-20 20:40:29,054 - WARNING -  * Debugger is active!
+2025-04-20 20:40:29,056 - INFO -  * Debugger PIN: 695-688-610
+2025-04-20 20:40:30,072 - INFO -  * Detected change in 'C:\\Users\\shank\\OneDrive\\Desktop\\FinalYearproject2\\online-voting-system\\app.py', reloading
+2025-04-20 20:40:30,805 - WARNING -  * Debugger is active!
+2025-04-20 20:40:30,806 - INFO -  * Debugger PIN: 695-688-610
+2025-04-20 20:40:31,819 - INFO -  * Detected change in 'C:\\Users\\shank\\OneDrive\\Desktop\\FinalYearproject2\\online-voting-system\\app.py', reloading
+2025-04-20 20:40:32,507 - WARNING -  * Debugger is active!
+2025-04-20 20:40:32,509 - INFO -  * Debugger PIN: 695-688-610
+2025-04-20 20:42:14,854 - INFO -  * Detected change in 'C:\\Users\\shank\\OneDrive\\Desktop\\FinalYearproject2\\online-voting-system\\app.py', reloading
+2025-04-20 20:42:15,704 - WARNING -  * Debugger is active!
+2025-04-20 20:42:15,705 - INFO -  * Debugger PIN: 695-688-610
+2025-04-20 20:42:18,730 - INFO -  * Detected change in 'C:\\Users\\shank\\OneDrive\\Desktop\\FinalYearproject2\\online-voting-system\\app.py', reloading
+2025-04-20 20:42:19,586 - WARNING -  * Debugger is active!
+2025-04-20 20:42:19,588 - INFO -  * Debugger PIN: 695-688-610
+2025-04-20 20:42:33,755 - INFO -  * Detected change in 'C:\\Users\\shank\\OneDrive\\Desktop\\FinalYearproject2\\online-voting-system\\app.py', reloading
+2025-04-20 20:42:34,636 - WARNING -  * Debugger is active!
+2025-04-20 20:42:34,637 - INFO -  * Debugger PIN: 695-688-610
+2025-04-20 20:43:27,421 - INFO -  * Detected change in 'C:\\Users\\shank\\OneDrive\\Desktop\\FinalYearproject2\\online-voting-system\\app.py', reloading
+2025-04-20 20:43:28,222 - WARNING -  * Debugger is active!
+2025-04-20 20:43:28,224 - INFO -  * Debugger PIN: 695-688-610
+2025-04-20 21:00:47,918 - INFO -  * Detected change in 'C:\\Users\\shank\\OneDrive\\Desktop\\FinalYearproject2\\online-voting-system\\app.py', reloading
+2025-04-20 21:00:48,840 - WARNING -  * Debugger is active!
+2025-04-20 21:00:48,841 - INFO -  * Debugger PIN: 695-688-610
+2025-04-20 21:01:06,023 - WARNING - XSS attempt detected with query: <script>alert(1)</script>
+2025-04-20 21:01:06,256 - INFO - 127.0.0.1 - - [20/Apr/2025 21:01:06] "[32mGET /search?query=<script>alert(1)</script> HTTP/1.1[0m" 302 -
+2025-04-20 21:01:06,261 - INFO - 127.0.0.1 - - [20/Apr/2025 21:01:06] "[32mGET / HTTP/1.1[0m" 302 -
+2025-04-20 21:01:06,284 - INFO - 127.0.0.1 - - [20/Apr/2025 21:01:06] "GET /admin/login HTTP/1.1" 200 -
+2025-04-20 21:01:06,643 - INFO - 127.0.0.1 - - [20/Apr/2025 21:01:06] "[33mGET /favicon.ico HTTP/1.1[0m" 404 -
+2025-04-20 21:01:18,112 - INFO - 127.0.0.1 - - [20/Apr/2025 21:01:18] "POST /admin/login HTTP/1.1" 200 -
+2025-04-20 21:03:31,579 - INFO -  * Detected change in 'C:\\Users\\shank\\OneDrive\\Desktop\\FinalYearproject2\\online-voting-system\\app.py', reloading
